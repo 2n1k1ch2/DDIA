@@ -1,0 +1,78 @@
+name: ddia-storage-hw
+x-hadoop: &hadoop
+  image: apache/hadoop:3.4.1
+  user: root
+  environment:
+    HADOOP_CONF_DIR: /config
+  volumes:
+    - ./hadoop/config:/config:ro
+    - ./hadoop:/work:ro
+services:
+  namenode:
+    <<: *hadoop
+    image: ddia-hadoop-jdk:3.4.1
+    build:
+      context: ./hadoop
+    hostname: namenode
+    command: ["bash", "/work/namenode.sh"]
+    ports: ["9870:9870"]
+    volumes:
+      - ./hadoop/config:/config:ro
+      - ./hadoop:/work:ro
+      - namenode:/data/namenode
+  datanode1: &datanode
+    <<: *hadoop
+    hostname: datanode1
+    command: ["hdfs", "datanode"]
+    depends_on: [namenode]
+    volumes:
+      - ./hadoop/config:/config:ro
+      - ./hadoop:/work:ro
+      - datanode1:/data/datanode
+  datanode2:
+    <<: *datanode
+    hostname: datanode2
+    volumes:
+      - ./hadoop/config:/config:ro
+      - ./hadoop:/work:ro
+      - datanode2:/data/datanode
+  datanode3:
+    <<: *datanode
+    hostname: datanode3
+    volumes:
+      - ./hadoop/config:/config:ro
+      - ./hadoop:/work:ro
+      - datanode3:/data/datanode
+  hdfs-init:
+    <<: *hadoop
+    command: ["bash", "/work/init.sh"]
+    depends_on: [namenode, datanode1, datanode2, datanode3]
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8.14.39
+    environment:
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-homework-default-password}
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: 1
+    ports: ["8123:8123", "9000:9000"]
+    volumes:
+      - clickhouse:/var/lib/clickhouse
+      - ./clickhouse/init:/docker-entrypoint-initdb.d:ro
+      - ./clickhouse/queries:/queries:ro
+  redis:
+    image: redis:7.4.2-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    ports: ["6379:6379"]
+    volumes: ["redis:/data"]
+  leaderboard:
+    image: python:3.12-alpine
+    profiles: [tools]
+    working_dir: /work
+    volumes: ["./redis:/work:ro"]
+    depends_on: [redis]
+    command: ["python", "leaderboard.py"]
+volumes:
+  namenode:
+  datanode1:
+  datanode2:
+  datanode3:
+  clickhouse:
+  redis:

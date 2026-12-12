@@ -1,0 +1,10 @@
+<configuration>
+  <property><name>dfs.replication</name><value>3</value></property>
+  <property><name>dfs.blocksize</name><value>33554432</value></property>
+  <property><name>dfs.namenode.name.dir</name><value>file:///data/namenode</value></property>
+  <property><name>dfs.datanode.data.dir</name><value>file:///data/datanode</value></property>
+  <property><name>dfs.permissions.enabled</name><value>false</value></property>
+  <property><name>dfs.namenode.safemode.datanode.min</name><value>3</value></property>
+  <property><name>dfs.heartbeat.interval</name><value>3</value></property>
+  <property><name>dfs.namenode.heartbeat.recheck-interval</name><value>10000</value></property>
+</configuration>
